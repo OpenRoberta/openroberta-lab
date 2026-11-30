@@ -1,7 +1,7 @@
 {
 	"@metadata": {
 		"author": "Ellen Spertus <ellen.spertus@gmail.com>",
-		"lastupdated": "2026-11-23 16:02:11.799456",
+		"lastupdated": "2026-11-30 11:58:52.932865",
 		"locale": "en",
 		"messagedocumentation" : "qqq"
 	},
@@ -782,6 +782,7 @@
 	"TAB_CONFIGURATION": "Robot configuration",
 	"POPUP_ABOUT_TEXT": "Open Roberta Lab is a cloud-based graphical programming environment that enables children and young people to program robots and microcontrollers without technical barriers. The platform is open source: Its source code is publicly available, and contributions and suggestions from the community are welcome.",
 	"POPUP_ABOUT_TEXT_EDUCATION": "Roberta Education gGmbH operates the Open Roberta Lab on servers in Germany and continuously develops the platform. Changes to the source code are reviewed and tested before they are released.",
+	"CONFIGURATION_MODIFIED": "(modified)",
 	"POPUP_ABOUT_TEXT_GOOG": "Open Roberta was initiated in collaboration with Google Germany to reduce the hurdles for students, teachers and schools programming educational robots.</a>",
 	"POPUP_ABOUT_TEXT_NRW": "As part of the project »AI Algorithms in Computer Science Education«, the Ministry for Schools and Education of the State of North Rhine-Westphalia is funding the integration of Artificial Neural Networks into the Open Roberta Lab as well as the development of suitable learning content and materials on Artificial Intelligence.",
 	"POPUP_STARTUP_START": "back to robot/system selection",
@@ -1397,6 +1398,7 @@
 	"OLDER_THEN_14": "I am 16 or older than 16!",
 	"ORA_USER_ACTIVATION_SENT_MAIL_SUCCESS": "We send a mail to you, please check your mailbox!",
 	"ORA_USER_ACTIVATION_SENT_MAIL_FAIL": "Sorry, we cannot send a mail to you, please contact »support@roberta.education«",
+	"ORA_USER_CREATE_SUCCESS_ACTIVATION_MAIL_FAIL": "Your account was created, but the activation email could not be sent. You can update your email or resend the activation link under Login → Change.",
 	"ORA_USER_ACTIVATION_SUCCESS": "Your account is successfully verified! Please login!",
 	"ORA_ACCOUNT_NOT_ACTIVATED_TO_SHARE": "Your are not allowed to share. Please activate your account! <br><a href='https://www.roberta-home.de/index.php?id=138&L=1' target='_blank'>Further information ...</a>",
 	"ORA_USER_DEACTIVATION_SUCCESS": "Your account is currently not verified, please check your mailbox!",
@@ -1541,6 +1543,11 @@
 	"SENSOR_GESTURE_FACE_DOWN_GETSAMPLE_TOOLTIP": "Returns »true« if the posture is face down.",
 	"SENSOR_GESTURE_SHAKE_GETSAMPLE_TOOLTIP": "Returns »true« if it is shaken.",
 	"SENSOR_GESTURE_FREEFALL_GETSAMPLE_TOOLTIP": "Returns »true« if it is free falling.",
+	"SENSOR_GESTURE_FRONT_GETSAMPLE_TOOLTIP": "Returns »true« if the posture is on the front side.",
+	"SENSOR_GESTURE_BACK_GETSAMPLE_TOOLTIP": "Returns »true« if the posture is on the back side.",
+	"SENSOR_GESTURE_LEFT_GETSAMPLE_TOOLTIP": "Returns »true« if the posture is tilted to the left.",
+	"SENSOR_GESTURE_RIGHT_GETSAMPLE_TOOLTIP": "Returns »true« if the posture is tilted to the right.",
+	"SENSOR_GESTURE_TAPPED_GETSAMPLE_TOOLTIP": "Returns »true« if it is tapped.",
 	"RIGHT": "right",
 	"LEFT": "left",
 	"BOTTOM_RIGHT": "bottom right",

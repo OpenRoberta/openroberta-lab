@@ -114,6 +114,29 @@ export class Timer implements ISensor, IReset, IUpdateAction, ILabel {
     }
 }
 
+/**
+ * Assigns deterministic priorities to sensor names for ordering the sensor
+ * value panel.
+ * @param port name of the port
+ * @returns priority value (lower value = higher priority)
+ */
+function portToPriority(port: string): number {
+    // The caller already strips the first char, so `PORT_1` is `ORT_1` here.
+    const cleaned = port.replace('ORT_', '');
+    const num = Number(cleaned);
+    if (!isNaN(num)) {
+        return num;
+    }
+    // Computes a priority value in the range [1..9) so that it falls between
+    // the between the robot pose (-1) and the built-in sensors (10+).
+    // Preserves alphabetical ordering for cleaned.length == 1.
+    let hash = 0;
+    for (let i = 0; i < cleaned.length; i++) {
+        hash = (hash * 31 + cleaned.charCodeAt(i)) % 1000;
+    }
+    return 1 + (hash / 1000) * 8;
+}
+
 export abstract class DistanceSensor implements IExternalSensor, IDrawable, ILabel {
     readonly color: string = '#FF69B4';
     readonly port: string;
@@ -134,7 +157,7 @@ export abstract class DistanceSensor implements IExternalSensor, IDrawable, ILab
 
     constructor(port: string, x: number, y: number, theta: number, maxDistance: number) {
         this.port = port;
-        this.labelPriority = Number(this.port.replace('ORT_', ''));
+        this.labelPriority = portToPriority(this.port);
         this.x = x;
         this.y = y;
         this.theta = theta;
@@ -727,7 +750,7 @@ export class MbotInfraredSensor implements IExternalSensor, IDrawable, ILabel {
         this.x = location.x;
         this.y = location.y;
         this.port = port;
-        this.labelPriority = Number(this.port.replace('ORT_', ''));
+        this.labelPriority = portToPriority(this.port);
     }
 
     draw(rCtx: CanvasRenderingContext2D, myRobot: RobotBase): void {
@@ -953,7 +976,7 @@ export class EdisonInfraredSensors extends InfraredSensors {
     }
 }
 
-export class TouchSensor implements IExternalSensor, IDrawable, ILabel {
+export class TouchSensor implements IExternalSensor, IDrawable, ILabel, IReset {
     readonly color: string = '#FF69B4';
     readonly port: string;
     theta: number;
@@ -963,43 +986,96 @@ export class TouchSensor implements IExternalSensor, IDrawable, ILabel {
     ry: number = 0;
     value: boolean = false;
     position: string = '';
+    sensorLabel: boolean = false;
 
-    constructor(port: string, x: number, y: number, color?: string) {
+    constructor(port: string, x: number, y: number, color?: string, position?: string) {
         this.port = port;
-        this.labelPriority = Number(this.port.replace('ORT_', ''));
+        this.labelPriority = portToPriority(this.port);
         this.x = x;
         this.y = y;
-        if (this.x > 0) {
+        if (position) {
+            this.position = position;
+        } else if (this.x > 0) {
             this.position = 'front';
-        }
-        if (this.x < 0) {
+        } else if (this.x < 0) {
             this.position = 'back';
         }
         this.color = color || this.color;
+    }
+
+    reset(): void {
+        this.value = false;
     }
 
     draw(rCtx: CanvasRenderingContext2D, myRobot: RobotBaseMobile): void {
         rCtx.save();
         rCtx.shadowBlur = 5;
         rCtx.shadowColor = 'black';
-        rCtx.fillStyle = myRobot.chassis.geom.color;
         if (this.value) {
             rCtx.fillStyle = 'red';
         } else {
             rCtx.fillStyle = myRobot.chassis.geom.color;
         }
+        const fl = myRobot.chassis.frontLeft;
+        const fr = myRobot.chassis.frontRight;
+        const bl = myRobot.chassis.backLeft;
+        const br = myRobot.chassis.backRight;
+        const frontH = -fl.y + fr.y;
+        const backH = -bl.y + br.y;
+        let labelX = this.x;
+        let labelY = this.y;
         if (this.position === 'front') {
-            rCtx.fillRect(myRobot.chassis.frontLeft.x - 3.5, myRobot.chassis.frontLeft.y, 3.5, -myRobot.chassis.frontLeft.y + myRobot.chassis.frontRight.y);
+            rCtx.fillRect(fl.x - 3.5, fl.y, 3.5, frontH);
+            labelX = fl.x + 5;
+            labelY = 0;
         } else if (this.position === 'back') {
-            rCtx.fillRect(myRobot.chassis.backLeft.x, myRobot.chassis.backLeft.y, 3.5, -myRobot.chassis.backLeft.y + myRobot.chassis.backRight.y);
+            rCtx.fillRect(bl.x, bl.y, 3.5, backH);
+            labelX = bl.x - 6;
+            labelY = 0;
+        } else if (this.position === 'frontLeft') {
+            rCtx.fillRect(fl.x - 3.5, fl.y, 3.5, frontH / 2 - 1);
+            labelX = fl.x + 5;
+            labelY = fl.y + frontH / 4;
+        } else if (this.position === 'frontRight') {
+            rCtx.fillRect(fl.x - 3.5, fl.y + frontH / 2 + 1, 3.5, frontH / 2 - 1);
+            labelX = fl.x + 5;
+            labelY = fl.y + (3 * frontH) / 4;
+        } else if (this.position === 'backLeft') {
+            rCtx.fillRect(bl.x, bl.y, 3.5, backH / 2 - 1);
+            labelX = bl.x - 6;
+            labelY = bl.y + backH / 4;
+        } else if (this.position === 'backRight') {
+            rCtx.fillRect(bl.x, bl.y + backH / 2 + 1, 3.5, backH / 2 - 1);
+            labelX = bl.x - 6;
+            labelY = bl.y + (3 * backH) / 4;
         }
         rCtx.restore();
+        if (this.sensorLabel) {
+            rCtx.save();
+            rCtx.fillStyle = 'black';
+            rCtx.font = 'bold 10px Roboto';
+            rCtx.textAlign = 'center';
+            rCtx.textBaseline = 'middle';
+            rCtx.fillText(this.port.replace('ORT_', ''), labelX, labelY);
+            rCtx.restore();
+        }
     }
 
     public readonly drawPriority: number = 4;
 
     getLabel(): string {
-        return '<div><label>' + this.port.replace('ORT_', '') + ' ' + Blockly.Msg['SENSOR_TOUCH'] + '</label><span>' + this.value + '</span></div>';
+        const boolVal = this.value
+            ? (Blockly.Msg['LOGIC_BOOLEAN_TRUE'] || 'true')
+            : (Blockly.Msg['LOGIC_BOOLEAN_FALSE'] || 'false');
+        return (
+            '<div><label>' +
+            this.port.replace('ORT_', '') +
+            ' ' +
+            Blockly.Msg['SENSOR_TOUCH'] +
+            '</label><span>' +
+            boolVal +
+            '</span></div>'
+        );
     }
 
     public readonly labelPriority: number;
@@ -1014,13 +1090,64 @@ export class TouchSensor implements IExternalSensor, IDrawable, ILabel {
         personalObstacleList: any[]
     ): void {
         values['touch'] = values['touch'] || {};
+        const chassis = (myRobot as RobotBaseMobile).chassis;
         if (this.position === 'front') {
-            values['touch'][this.port] = this.value =
-                (myRobot as RobotBaseMobile).chassis.frontLeft.bumped || (myRobot as RobotBaseMobile).chassis.frontRight.bumped;
+            values['touch'][this.port] = this.value = chassis.frontLeft.bumped || chassis.frontRight.bumped;
+        } else if (this.position === 'frontLeft') {
+            values['touch'][this.port] = this.value = chassis.frontLeft.bumped;
+        } else if (this.position === 'frontRight') {
+            values['touch'][this.port] = this.value = chassis.frontRight.bumped;
+        } else if (this.position === 'backLeft') {
+            values['touch'][this.port] = this.value = chassis.backLeft.bumped;
+        } else if (this.position === 'backRight') {
+            values['touch'][this.port] = this.value = chassis.backRight.bumped;
         } else {
-            values['touch'][this.port] = this.value =
-                (myRobot as RobotBaseMobile).chassis.backLeft.bumped || (myRobot as RobotBaseMobile).chassis.backRight.bumped;
+            values['touch'][this.port] = this.value = chassis.backLeft.bumped || chassis.backRight.bumped;
         }
+    }
+}
+
+export class ForceSensor extends TouchSensor {
+    force: number = 0;
+
+    override reset(): void {
+        super.reset();
+        this.force = 0;
+    }
+
+    override getLabel(): string {
+        const boolVal = this.value
+            ? (Blockly.Msg['LOGIC_BOOLEAN_TRUE'] || 'true')
+            : (Blockly.Msg['LOGIC_BOOLEAN_FALSE'] || 'false');
+        return (
+            '<div><label>' +
+            this.port.replace('ORT_', '') +
+            ' ' +
+            Blockly.Msg['SENSOR_TOUCH'] +
+            '</label><span>' +
+            boolVal +
+            ' / ' +
+            this.force +
+            '</span></div>'
+        );
+    }
+
+    override updateSensor(
+        running: boolean,
+        dt: number,
+        myRobot: RobotBase,
+        values: object,
+        uCtx: CanvasRenderingContext2D,
+        udCtx: CanvasRenderingContext2D,
+        personalObstacleList: any[]
+    ): void {
+        super.updateSensor(running, dt, myRobot, values, uCtx, udCtx, personalObstacleList);
+        this.force = this.value ? 100 : 0;
+
+        values['touch'][this.port] = {
+            pressed: this.value,
+            force: this.force,
+        };
     }
 }
 
@@ -1050,7 +1177,10 @@ export class RobotinoTouchSensor implements ISensor, ILabel {
     public readonly drawPriority: number = 4;
 
     getLabel(): string {
-        return '<div><label>' + Blockly.Msg['SENSOR_TOUCH'] + '</label><span>' + this.bumped + '</span></div>';
+        const boolVal = this.bumped
+            ? (Blockly.Msg['LOGIC_BOOLEAN_TRUE'] || 'true')
+            : (Blockly.Msg['LOGIC_BOOLEAN_FALSE'] || 'false');
+        return '<div><label>' + Blockly.Msg['SENSOR_TOUCH'] + '</label><span>' + boolVal + '</span></div>';
     }
 
     public readonly labelPriority: number;
@@ -1081,10 +1211,11 @@ export class ColorSensor implements IExternalSensor, IDrawable, ILabel {
     rgb: number[] = [0, 0, 0];
     rx: number = 0;
     ry: number = 0;
+    sensorLabel: boolean = true;
 
     constructor(port: string, x: number, y: number, theta: number, r: number, color?: string) {
         this.port = port;
-        this.labelPriority = Number(this.port.replace('ORT_', ''));
+        this.labelPriority = portToPriority(this.port);
         this.x = x;
         this.y = y;
         this.theta = theta;
@@ -1100,10 +1231,12 @@ export class ColorSensor implements IExternalSensor, IDrawable, ILabel {
         rCtx.fill();
         rCtx.strokeStyle = 'black';
         rCtx.stroke();
-        rCtx.translate(this.x, this.y);
-        rCtx.beginPath();
-        rCtx.fillStyle = '#555555';
-        rCtx.fillText(this.port, -12, 4);
+        if (this.sensorLabel) {
+            rCtx.translate(this.x, this.y);
+            rCtx.beginPath();
+            rCtx.fillStyle = '#555555';
+            rCtx.fillText(this.port, -12, 4);
+        }
         rCtx.restore();
     }
 
@@ -1194,7 +1327,9 @@ export class ColorSensorHex extends ColorSensor {
         udCtx: CanvasRenderingContext2D
     ) {
         super.updateSensor(running, dt, myRobot, values, uCtx, udCtx);
-        this.color = this.colorValue[1];
+        if (this.colorValue[0] !== COLOR_ENUM.NONE) {
+            this.color = this.colorValue[1];
+        }
     }
 }
 
@@ -1342,8 +1477,15 @@ export class GyroSensor implements ISensor, IReset, IUpdateAction {
     angleValue: number = 0;
     rateValue: number = 0;
 
+    private readonly axisLabel?: string;
+
+    constructor(axisLabel?: string) {
+        this.axisLabel = axisLabel;
+    }
+
     getLabel(): string {
-        return '<div><label>' + Blockly.Msg['SENSOR_GYRO'] + '</label><span>' + UTIL.round(this.angleValue, 0) + ' °</span></div>';
+        const label = Blockly.Msg['SENSOR_GYRO'] + (this.axisLabel ? ' (' + this.axisLabel + ')' : '');
+        return '<div><label>' + label + '</label><span>' + UTIL.round(this.angleValue, 0) + ' °</span></div>';
     }
 
     reset(): void {
@@ -1831,33 +1973,46 @@ export class MbotButton extends TouchKeys {
 
 export class GestureSensor implements ISensor, ILabel {
     gesture: object = { up: true };
+    private gestureMessageKeys: { [id: string]: string } = {};
 
-    constructor() {
-        $('#mbedButtons').append(
-            '<label style="margin: 12px 8px 8px 0" lkey="Blockly.Msg.SENSOR_GESTURE">' +
-                Blockly.Msg.SENSOR_GESTURE +
-                '</label>' + //
-                '<button type="button" class="btn simbtn active" id="up" lkey="Blockly.Msg.SENSOR_GESTURE_UP">' +
-                Blockly.Msg.SENSOR_GESTURE_UP +
-                '</button>' +
-                '<button type="button" class="btn simbtn"  id="down" lkey="Blockly.Msg.SENSOR_GESTURE_DOWN">' +
-                Blockly.Msg.SENSOR_GESTURE_DOWN +
-                '</button>' + //
-                '<button type="button" class="btn simbtn" id="face_down" lkey="Blockly.Msg.SENSOR_GESTURE_FACE_DOWN">' +
-                Blockly.Msg.SENSOR_GESTURE_FACE_DOWN +
-                '</button>' + //
-                '<button type="button" class="btn simbtn" id="face_up" lkey="Blockly.Msg.SENSOR_GESTURE_FACE_UP">' +
-                Blockly.Msg.SENSOR_GESTURE_FACE_UP +
-                '</button>' + //
-                '<button type="button" class="btn simbtn" id="shake" lkey="Blockly.Msg.SENSOR_GESTURE_SHAKE">' +
-                Blockly.Msg.SENSOR_GESTURE_SHAKE +
-                '</button>' + //
-                '<button type="button" class="btn simbtn" id="freefall" lkey="Blockly.Msg.SENSOR_GESTURE_FREEFALL">' +
-                Blockly.Msg.SENSOR_GESTURE_FREEFALL +
-                '</button>'
-        );
+    constructor(isActive: () => boolean = () => true, gestureButtons?: Array<{ id: string; messageKey: string }>) {
+        const buttons = gestureButtons ?? [
+            { id: 'up', messageKey: 'SENSOR_GESTURE_UP' },
+            { id: 'down', messageKey: 'SENSOR_GESTURE_DOWN' },
+            { id: 'face_down', messageKey: 'SENSOR_GESTURE_FACE_DOWN' },
+            { id: 'face_up', messageKey: 'SENSOR_GESTURE_FACE_UP' },
+            { id: 'shake', messageKey: 'SENSOR_GESTURE_SHAKE' },
+            { id: 'freefall', messageKey: 'SENSOR_GESTURE_FREEFALL' },
+        ];
+        buttons.forEach((button) => {
+            this.gestureMessageKeys[button.id] = button.messageKey;
+        });
+        if ($('#mbedButtons > .simbtn').length === 0) {
+            const messages = Blockly.Msg as { [key: string]: string };
+            const buttonHtml = buttons
+                .map(
+                    (button, index) =>
+                        '<button type="button" class="btn simbtn' +
+                        (index === 0 ? ' active' : '') +
+                        '" id="' +
+                        button.id +
+                        '" lkey="Blockly.Msg.' +
+                        button.messageKey +
+                        '">' +
+                        messages[button.messageKey] +
+                        '</button>'
+                )
+                .join('');
+
+            $('#mbedButtons').append(
+                '<label style="margin: 12px 8px 8px 0" lkey="Blockly.Msg.SENSOR_GESTURE">' + Blockly.Msg.SENSOR_GESTURE + '</label>' + buttonHtml
+            );
+        }
         let gestureSensor = this;
         $('#mbedButtons>.simbtn').on('click', function (e) {
+            if (!isActive()) {
+                return;
+            }
             let $that = $(this);
             $('#mbedButtons>.simbtn').each(function () {
                 if (this.id == $that[0].id) {
@@ -1871,14 +2026,18 @@ export class GestureSensor implements ISensor, ILabel {
         });
     }
 
+    updateActiveButton(): void {
+        const gesture = Object.getOwnPropertyNames(this.gesture)[0];
+
+        $('#mbedButtons > .simbtn').removeClass('active');
+        $('#' + gesture).addClass('active');
+    }
+
     getLabel(): string {
-        return (
-            '<div><label>' +
-            Blockly.Msg['SENSOR_GESTURE'] +
-            '</label><span>' +
-            Blockly.Msg['SENSOR_GESTURE_' + Object.getOwnPropertyNames(this.gesture)[0].toUpperCase()] +
-            '</span></div>'
-        );
+        const gesture = Object.getOwnPropertyNames(this.gesture)[0];
+        const messageKey = this.gestureMessageKeys[gesture];
+
+        return '<div><label>' + Blockly.Msg['SENSOR_GESTURE'] + '</label><span>' + (Blockly.Msg[messageKey] || gesture) + '</span></div>';
     }
 
     labelPriority: number = 10;
