@@ -85,6 +85,7 @@ public class ConfigurationComponent extends Phrase {
         this.internalPortName = Util.sanitizeConfigurationInternalPortName(internalPortName);
         this.userDefinedPortName = userDefinedPortName;
         this.componentProperties = new LinkedHashMap<>(componentProperties);
+        Util.normalizeDecimalConfigurationProperties(this.componentProperties);
         this.x = x;
         this.y = y;
     }

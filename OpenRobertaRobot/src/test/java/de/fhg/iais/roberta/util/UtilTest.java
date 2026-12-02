@@ -57,4 +57,20 @@ public class UtilTest {
     public void testCreateMapException() {
         Util.createMap("1", "2", "3");
     }
+
+    @Test
+    public void testNormalizeDecimalConfigurationProperties() {
+        Map<String, String> props = new java.util.LinkedHashMap<>();
+        props.put("BRICK_WHEEL_DIAMETER", "5,6");
+        props.put("BRICK_TRACK_WIDTH", "11.5");
+        props.put("WHEEL_BASE", "0,5");
+        props.put("ADDRESS", "0x3D");
+        props.put("LAYERS", "2,3,1");
+        Util.normalizeDecimalConfigurationProperties(props);
+        assertEquals("5.6", props.get("BRICK_WHEEL_DIAMETER"));
+        assertEquals("11.5", props.get("BRICK_TRACK_WIDTH"));
+        assertEquals("0.5", props.get("WHEEL_BASE"));
+        assertEquals("0x3D", props.get("ADDRESS"));
+        assertEquals("2,3,1", props.get("LAYERS"));
+    }
 }
