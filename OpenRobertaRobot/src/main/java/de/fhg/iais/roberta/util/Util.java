@@ -49,6 +49,7 @@ public class Util {
     private static final Pattern PROGRAM_NAME_PATTERN = Pattern.compile("^[a-zA-Z][a-zA-Z_$0-9]*$");
     private static final Pattern CONFIG_NAME_PATTERN = Pattern.compile("^$|^[a-zA-Z][a-zA-Z_$0-9]*$");
     private static final Pattern NUMBER_PATTERN = Pattern.compile("^(-?\\d+((.|e-|e\\+)?\\d*|_?\\d*[a-zA-Z]{0,3})?|(0x|0X)[0-9a-fA-F]*)$");
+    private static final List<String> DECIMAL_CONFIGURATION_PROPERTIES = Arrays.asList("BRICK_WHEEL_DIAMETER", "BRICK_TRACK_WIDTH", "WHEEL_BASE");
     private static final Pattern FILENAME_PATTERN = Pattern.compile("^[\\w-]+.[A-Za-z]{1,6}$");
     private static final Pattern PORT_NAME_PATTERN = Pattern.compile("^\\w+$");
     private static final Pattern IFDEF_PATTERN = Pattern.compile("^\\s*#ifdef (.*)$");
@@ -706,6 +707,22 @@ public class Util {
                 } catch ( UnsupportedOperationException uoe ) {
                     LOG.error("SingeltonMap is immutable");
                 }
+            }
+        }
+    }
+
+    /**
+     * Helper method to normalize the decimal separator of the numeric drive properties of a configuration component.
+     * A value saved with a decimal comma (e.g. "5,6") is turned into a value with a decimal point ("5.6").
+     * All other properties are left untouched.
+     *
+     * @param componentProperties the (mutable) properties of one configuration component
+     */
+    public static void normalizeDecimalConfigurationProperties(Map<String, String> componentProperties) {
+        for ( String key : DECIMAL_CONFIGURATION_PROPERTIES ) {
+            String value = componentProperties.get(key);
+            if ( value != null && value.indexOf(',') >= 0 ) {
+                componentProperties.put(key, value.replace(',', '.'));
             }
         }
     }
