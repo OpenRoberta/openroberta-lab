@@ -341,7 +341,7 @@ public class ServerStarter {
      * - that will remove expired database sessions
      */
     private void configureCleanupThreads() {
-        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(0);
+        ScheduledExecutorService scheduler = Executors.newScheduledThreadPool(1);
         Runnable cleanupHttpSessionState = new Runnable() {
             @Override
             public void run() {
