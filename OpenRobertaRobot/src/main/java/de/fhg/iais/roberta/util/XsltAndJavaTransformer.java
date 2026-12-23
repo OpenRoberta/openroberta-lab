@@ -76,6 +76,10 @@ public final class XsltAndJavaTransformer {
         if ( programText.contains(HIGHEST_XML_VERSION) ) {
             return Pair.of(programText, configText);
         }
+        if ( configText == null ) {
+            // null, if the program was written for the current default configuration
+            configText = factory.getConfigurationDefaultLegacy(programText);
+        }
         boolean configMissing;
         String xmlVersion;
         try {

@@ -32,7 +32,7 @@ public class NEPOprog {
         try {
              brickConfiguration = new EV3Configuration.Builder()
                 .setWheelDiameter(5.6)
-                .setTrackWidth(18.0)
+                .setTrackWidth(15.8)
                 .build();
 
             new NEPOprog().run();

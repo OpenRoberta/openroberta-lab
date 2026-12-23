@@ -28,7 +28,7 @@ export default class RobotSpike extends RobotBaseMobile {
 
         $('#spikeRobotView').append($('#brick' + this.id));
         this.display = new SpikeDisplay(this.id, { x: 0, y: 0 });
-        this.led = new SpikeRGBLed(this.id, { x: -17, y: 0 }, true, '0', 3.5);
+        this.led = new SpikeRGBLed(this.id, { x: 15.3, y: 0 }, true, '0', 3.2);
 
         let sensors: object = configuration['SENSORS'] || {};
         for (const c in sensors) {

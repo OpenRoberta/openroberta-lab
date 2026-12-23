@@ -39,15 +39,12 @@ public class UserProgramsArchiver {
 
 
     private String getProgramConfigOrDefault(Program program) {
-        if ( programProcessor.getProgramsConfig(program) == null ) {
-            return getDefualtConfig(program);
-        }
-        return programProcessor.getProgramsConfig(program);
-    }
-
-    private String getDefualtConfig(Program program) {
         RobotFactory factory = userSession.getRobotFactoriesOfGroup(program.getRobot().getName()).get(0);
-        return factory.getConfigurationDefault();
+        String config = programProcessor.getProgramsConfig(program);
+        if ( config == null ) {
+            config = factory.getConfigurationDefaultLegacy(program.getProgramText());
+        }
+        return config == null ? factory.getConfigurationDefault() : config;
     }
 
 }
