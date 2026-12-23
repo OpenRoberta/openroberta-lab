@@ -370,14 +370,11 @@ function initMenuEvents() {
                 $('#feedbackIframe').height(height);
             }
         };
-        $('#feedbackButton').on('click', '', function () {
-            $('#feedbackModal').on('show.bs.modal', function () {
-                if (GUISTATE_C.getLanguage().toLowerCase() === 'de') {
-                    $('#feedbackIframe').attr('src', 'https://www.roberta-home.de/lab/feedback/');
-                } else {
-                    $('#feedbackIframe').attr('src', 'https://www.roberta-home.de/en/lab/feedback/');
-                }
-            });
+        // touchend is needed for touch devices, because the blockly area suppresses the click event there
+        $('#feedbackButton').on('click touchend', function () {
+            const language = GUISTATE_C.getLanguage().toLowerCase();
+            const languagePath = language === 'de' ? '' : language === 'es' ? 'es/' : 'en/';
+            $('#feedbackIframe').attr('src', 'https://test.roberta.education/' + languagePath + 'feedback-open-roberta-lab');
             $('#feedbackModal').modal('show');
         });
     }

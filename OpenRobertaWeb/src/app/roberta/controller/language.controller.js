@@ -53,15 +53,7 @@ function init() {
     } else {
         language = 'en';
     }
-    if (language === 'de') {
-        $('.EN').css('display', 'none');
-        $('.DE').css('display', 'inline');
-        $('li>a.DE').css('display', 'block');
-    } else {
-        $('.DE').css('display', 'none');
-        $('.EN').css('display', 'inline');
-        $('li>a.EN').css('display', 'block');
-    }
+    GUISTATE_C.showLanguageElements(language);
     $('#language li a[lang=' + language + ']')
         .parent()
         .addClass('disabled');

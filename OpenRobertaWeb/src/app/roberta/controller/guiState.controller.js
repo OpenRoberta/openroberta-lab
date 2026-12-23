@@ -584,13 +584,12 @@ function getPrevView() {
     return GUISTATE.gui.prevView;
 }
 
-function setLanguage(language) {
-    $('#language li a[lang=' + language + ']')
-        .parent()
-        .addClass('disabled');
-    $('#language li a[lang=' + GUISTATE.gui.language + ']')
-        .parent()
-        .removeClass('disabled');
+/**
+ * Show the elements marked with the class DE, EN or ES that fit the language. English is the fallback
+ * for all other languages and for Spanish if there is no Spanish element next to the English one.
+ */
+function showLanguageElements(language) {
+    $('.ES').css('display', 'none');
     if (language === 'de') {
         $('.EN').css('display', 'none');
         $('.DE').css('display', 'inline');
@@ -600,6 +599,21 @@ function setLanguage(language) {
         $('.EN').css('display', 'inline');
         $('li>a.EN').css('display', 'block');
     }
+    if (language === 'es') {
+        $('.ES').siblings('.EN').css('display', 'none');
+        $('.ES').css('display', 'inline');
+        $('li>a.ES').css('display', 'block');
+    }
+}
+
+function setLanguage(language) {
+    $('#language li a[lang=' + language + ']')
+        .parent()
+        .addClass('disabled');
+    $('#language li a[lang=' + GUISTATE.gui.language + ']')
+        .parent()
+        .removeClass('disabled');
+    showLanguageElements(language);
     GUISTATE.gui.language = language;
     HELP_C.initView();
     LEGAL_C.loadLegalTexts();
@@ -1241,6 +1255,7 @@ export {
     getView,
     getPrevView,
     setLanguage,
+    showLanguageElements,
     getLanguage,
     isProgramSaved,
     setProgramSaved,
