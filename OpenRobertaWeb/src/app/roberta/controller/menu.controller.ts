@@ -373,8 +373,9 @@ function initMenuEvents() {
         // touchend is needed for touch devices, because the blockly area suppresses the click event there
         $('#feedbackButton').on('click touchend', function () {
             const language = GUISTATE_C.getLanguage().toLowerCase();
-            const languagePath = language === 'de' ? '' : language === 'es' ? 'es/' : 'en/';
-            $('#feedbackIframe').attr('src', 'https://test.roberta.education/' + languagePath + 'feedback-open-roberta-lab');
+            const feedbackPages = { de: 'feedback-open-roberta-lab', es: 'es/comentarios-sobre-open-roberta-lab' };
+            const feedbackPage = feedbackPages[language] || 'en/feedback-open-roberta-lab';
+            $('#feedbackIframe').attr('src', 'https://test.roberta.education/' + feedbackPage);
             $('#feedbackModal').modal('show');
         });
     }

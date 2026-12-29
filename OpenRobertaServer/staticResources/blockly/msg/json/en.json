@@ -1,7 +1,7 @@
 {
 	"@metadata": {
 		"author": "Ellen Spertus <ellen.spertus@gmail.com>",
-		"lastupdated": "2026-11-30 11:58:52.932865",
+		"lastupdated": "2026-12-29 17:03:10.442466",
 		"locale": "en",
 		"messagedocumentation" : "qqq"
 	},
@@ -1848,7 +1848,7 @@
 	"CLEAR": "clear",
 	"ACCELEROMETER_TOOLTIP": "Represents an accelerometer.",
 	"POPUP_CREATE_BOOKMARK": "Create a browser bookmark now to save your robot selection!",
-	"POPUP_BACKGROUND_STORAGE": "The Open Roberta Lab can automatically load your simulation background on your next visits. For this purpose, we will save data in the Local Storage on your computer. <a href='https://www.roberta-home.de/en/privacy-policy-open-roberta-lab/' target='_blank'>More information in our privacy policy.</a>",
+	"POPUP_BACKGROUND_STORAGE": "The Open Roberta Lab can automatically load your simulation background on your next visits. For this purpose, we will save data in the Local Storage on your computer. <a href='https://test.roberta.education/en/legal-information/data-protection' target='_blank'>More information in our privacy policy.</a>",
 	"MOTIONKIT": "MotionKit",
 	"MOTIONKIT_SINGLE_TOOLTIP": "Sets the selected MotionKit motor/motors to the specified direction.",
 	"MOTIONKIT_DUAL_TOOLTIP": "Sets each MotionKit motor to the specified direction.",
