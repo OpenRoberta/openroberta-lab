@@ -19,6 +19,7 @@ import { switchLanguage as GALLERYLIST_C_switchLanguage } from 'galleryList.cont
 import { switchLanguage as TUTORIALLIST_C_switchLanguage } from 'tutorialList.controller';
 import { switchLanguage as LOGLIST_C_switchLanguage } from 'logList.controller';
 import { switchLanguage as PROGINFO_C_switchLanguage } from 'progInfo.controller';
+import { switchLanguage as STARTVIEW_C_switchLanguage } from 'startView.controller';
 import * as ACE_EDITOR from 'aceEditor';
 
 export var LONG = 300000; // Ping time 5min
@@ -619,6 +620,7 @@ function setLanguage(language) {
     LEGAL_C.loadLegalTexts();
     USER_C.initValidationMessages();
     NOTIFICATION_C.reloadNotifications();
+    STARTVIEW_C_switchLanguage();
     if (getView() !== 'tabStart') {
         PROGRAM_C.reloadView();
         CONFIGURATION_C.reloadView();

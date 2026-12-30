@@ -2427,7 +2427,6 @@ section {
 *************************************/
 
 .teaser-news {
-    display: flex;
     background: #e9ecef;
     padding: 15px;
     border-radius: 5px;
@@ -2444,6 +2443,12 @@ section {
     font-size: 20px;
     line-height: 30px;
     margin-bottom: 10px;
+}
+
+.teaser-news--item + .teaser-news--item {
+    border-top: 1px solid rgba(0, 0, 0, 0.2);
+    margin-top: 30px;
+    padding-top: 30px;
 }
 
 .teaser-news--body h3 {
