@@ -363,7 +363,7 @@ function initMenuEvents() {
                     setTimeout(function () {
                         $('#feedbackIframe').attr('src', 'about:blank');
                         $('#feedbackModal').modal('hide');
-                    }, 1000);
+                    }, 3000);
                 });
             } else if (msg.data.indexOf('feedbackHeight') >= 0) {
                 const height = msg.data.split(':')[1] || 400;
