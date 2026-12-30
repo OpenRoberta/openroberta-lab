@@ -210,4 +210,29 @@ public class SpikeConfigurationTest {
         Assert.assertEquals(Key.PROGRAM_INVALID_STATEMETNS, project2.getResult());
         Assert.assertTrue(project2.getProgramAsBlocklyXML().contains("CONFIGURATION_ERROR_MOTOR_RIGHT_MISSING"));
     }
+
+    @Test
+    public void testDecimalCommaInDriveConfigurationIsGeneratedWithPoint() {
+        String programDriving = Util.readResourceContent("/visitors/spike_diff_drive_forward_program.xml");
+        String configWithComma = Util.readResourceContent("/visitors/spike_diff_drive_decimal_comma.xml");
+
+        for ( RobotFactory factory : new RobotFactory[] {spikeFactory, spikePybricksFactory} ) {
+            Project project = UnitTestHelper.setupWithConfigAndProgramXML(factory, programDriving, configWithComma).build();
+            executeWorkflow("showsource", factory, project);
+            Assert.assertEquals(0, project.getErrorCounter());
+            String source = project.getSourceCodeBuilder().toString();
+            Assert.assertTrue(source, source.contains("11.5"));
+            if ( factory == spikeFactory ) {
+                // the Pybricks generator hard-codes the wheel diameter
+                Assert.assertTrue(source, source.contains("set_motor_rotation(5.6 * math.pi"));
+            }
+            Assert.assertFalse(source, source.contains("5,6"));
+            Assert.assertFalse(source, source.contains("11,5"));
+        }
+
+        Project simProject = UnitTestHelper.setupWithConfigAndProgramXML(spikeFactory, programDriving, configWithComma).build();
+        String json = simProject.getConfigurationJSON().toString();
+        Assert.assertTrue(json, json.contains("\"BRICK_WHEEL_DIAMETER\":\"5.6\""));
+        Assert.assertTrue(json, json.contains("\"BRICK_TRACK_WIDTH\":\"11.5\""));
+    }
 }

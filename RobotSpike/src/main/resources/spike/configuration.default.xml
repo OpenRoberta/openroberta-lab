@@ -3,7 +3,7 @@
         <block type="robConf_differentialdrive" id="AM=n{?7R#nO#1~?a3j~u" intask="true">
             <field name="NAME">_D</field>
             <field name="BRICK_WHEEL_DIAMETER">5.6</field>
-            <field name="BRICK_TRACK_WIDTH">11.5</field>
+            <field name="BRICK_TRACK_WIDTH">8.2</field>
             <field name="MOTOR_L">A</field>
             <field name="MOTOR_R">B</field>
         </block>
@@ -55,13 +55,13 @@
     </instance>
     <instance x="136" y="440">
         <block type="robConf_key" id="](;J)ShyJ;~HcwPOpoZQ" intask="true" deletable="false">
-            <field name="NAME">L</field>
+            <field name="NAME">R</field>
             <field name="PIN1">LEFT</field>
         </block>
     </instance>
     <instance x="560" y="438">
         <block type="robConf_key" id="aCW;Mk]1|#;zP8{)Ax*;" intask="true" deletable="false">
-            <field name="NAME">R</field>
+            <field name="NAME">L</field>
             <field name="PIN1">RIGHT</field>
         </block>
     </instance>

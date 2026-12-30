@@ -1313,6 +1313,10 @@ export class ColorSensor implements IExternalSensor, IDrawable, ILabel {
         values['color'][this.port].colour = this.colorValue[0];
         values['color'][this.port].light = this.lightValue;
         values['color'][this.port].rgb = this.rgb;
+        // the program modes REDCHANNEL, GREENCHANNEL and BLUECHANNEL request these keys as percentage (0 - 100)
+        values['color'][this.port].redchannel = UTIL.round(this.rgb[0] / 2.55, 0);
+        values['color'][this.port].greenchannel = UTIL.round(this.rgb[1] / 2.55, 0);
+        values['color'][this.port].bluechannel = UTIL.round(this.rgb[2] / 2.55, 0);
         values['color'][this.port].ambientlight = 0;
     }
 }

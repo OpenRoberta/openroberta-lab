@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -23,6 +25,8 @@ import de.fhg.iais.roberta.worker.IWorker;
 public class RobotFactory {
     private static final Logger LOG = LoggerFactory.getLogger(RobotFactory.class);
 
+    private static final Pattern BLOCK_SET_TAG = Pattern.compile("<block_set[^>]*>");
+    private static final Pattern XML_VERSION = Pattern.compile("\\sxmlversion=[\"']([^\"']*)[\"']");
     private static final List<String> NO_DEFINITIONS = Collections.emptyList();
 
     private final PluginProperties pluginProperties;
@@ -32,6 +36,8 @@ public class RobotFactory {
     private final List<String> programDefault;
     private final List<String> configurationToolbox;
     private final String configurationDefault;
+    private final String configurationDefaultLegacy; // null, if the default configuration was never changed
+    private final String configurationDefaultLegacyBeforeXmlVersion; // null, if the default configuration was never changed
     private Map<String, IWorker> workers = new HashMap<>(); //worker type to implementing class(es) collect->de.fhg.iais.roberta.visitor.collect.Ev3UsedHardwareCollectorWorker
     private Map<String, List<String>> workflows = new HashMap<>(); //workflow name to a list of types of applicable workers: showsource->collect,generate
 
@@ -44,6 +50,15 @@ public class RobotFactory {
         this.configurationToolbox = Util.readResourceContentAsTemplate(this.pluginProperties.getStringProperty("robot.configuration.toolbox"));
         // A configuration must NOT contain #ifdefs
         this.configurationDefault = Util.readResourceContent(this.pluginProperties.getStringProperty("robot.configuration.default"));
+        String legacyResource = this.pluginProperties.getStringProperty("robot.configuration.default.legacy");
+        if ( legacyResource == null ) {
+            this.configurationDefaultLegacy = null;
+            this.configurationDefaultLegacyBeforeXmlVersion = null;
+        } else {
+            this.configurationDefaultLegacy = Util.readResourceContent(legacyResource);
+            this.configurationDefaultLegacyBeforeXmlVersion =
+                this.pluginProperties.getStringProperty("robot.configuration.default.legacy.before.xmlversion").trim();
+        }
         loadWorkers();
     }
 
@@ -86,6 +101,48 @@ public class RobotFactory {
 
     public final String getConfigurationDefault() {
         return this.configurationDefault;
+    }
+
+    /**
+     * programs using the default configuration don't store it. If the default configuration of a robot is changed, programs written before that change must
+     * keep the configuration they were written for. They are recognized by their xmlversion.
+     *
+     * @param programText the program xml
+     * @return the legacy default configuration, if the program was written before the default configuration was changed; null, if the current default
+     *         configuration has to be used
+     */
+    public final String getConfigurationDefaultLegacy(String programText) {
+        return isBeforeChangeOfConfigurationDefault(programText) ? this.configurationDefaultLegacy : null;
+    }
+
+    /**
+     * mark a program as written for the <b>current</b> default configuration. Must be called when a program is saved with the default configuration: this may
+     * be an old program, whose legacy configuration was replaced by the current default configuration.
+     *
+     * @param programText the program xml
+     * @return the program xml with an xmlversion, that belongs to the current default configuration
+     */
+    public final String markForCurrentConfigurationDefault(String programText) {
+        if ( !isBeforeChangeOfConfigurationDefault(programText) ) {
+            return programText;
+        }
+        String version = " xmlversion=\"" + this.configurationDefaultLegacyBeforeXmlVersion + "\"";
+        Matcher blockSet = BLOCK_SET_TAG.matcher(programText);
+        if ( !blockSet.find() ) {
+            return programText;
+        }
+        String tag = XML_VERSION.matcher(blockSet.group()).replaceAll("").replaceFirst("<block_set", "<block_set" + version);
+        return programText.substring(0, blockSet.start()) + tag + programText.substring(blockSet.end());
+    }
+
+    private boolean isBeforeChangeOfConfigurationDefault(String programText) {
+        if ( this.configurationDefaultLegacy == null ) {
+            return false;
+        }
+        Matcher blockSet = BLOCK_SET_TAG.matcher(programText);
+        Matcher version = XML_VERSION.matcher(blockSet.find() ? blockSet.group() : "");
+        // very old programs have no or an empty xmlversion
+        return !version.find() || version.group(1).isEmpty() || Util.versionCompare(version.group(1), this.configurationDefaultLegacyBeforeXmlVersion) < 0;
     }
 
     public final String getRealName() {

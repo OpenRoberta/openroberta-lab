@@ -13,7 +13,7 @@ class ContinueLoop(Exception): pass
 
 _brickConfiguration = {
     'wheel-diameter': 5.6,
-    'track-width': 18.0,
+    'track-width': 15.8,
     'actors': {
     },
     'sensors': {

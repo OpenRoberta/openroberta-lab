@@ -108,6 +108,9 @@ public class ClientProgramController {
             String configName = saveRequest.getConfigName();
             String configText = saveRequest.getConfXML();
             String ownerName = saveRequest.getOwnerAccount();
+            if ( configName == null && configText == null ) {
+                programText = httpSessionState.getRobotFactory().markForCurrentConfigurationDefault(programText);
+            }
             boolean isSaveCommand = saveRequest.getCmd().equals("save");
 
             if ( !isSaveCommand ) {

@@ -357,11 +357,13 @@ export abstract class ChassisDiffDrive extends ChassisMobile {
         } else {
             const R = (this.TRACKWIDTH / 2) * ((tempLeft + tempRight) / (tempLeft - tempRight));
             const rot = (tempLeft - tempRight) / this.TRACKWIDTH;
+            // the last step of a turn is shortened, otherwise the robot turns too far
+            const dtTurn = this.angle ? Math.min(dt, this.angle / Math.abs(rot)) : dt;
             const iccX = myRobot.pose.x - R * Math.sin(myRobot.pose.theta);
             const iccY = myRobot.pose.y + R * Math.cos(myRobot.pose.theta);
-            myRobot.pose.x = Math.cos(rot * dt) * (myRobot.pose.x - iccX) - Math.sin(rot * dt) * (myRobot.pose.y - iccY) + iccX;
-            myRobot.pose.y = Math.sin(rot * dt) * (myRobot.pose.x - iccX) + Math.cos(rot * dt) * (myRobot.pose.y - iccY) + iccY;
-            myRobot.thetaDiff = rot * dt;
+            myRobot.pose.x = Math.cos(rot * dtTurn) * (myRobot.pose.x - iccX) - Math.sin(rot * dtTurn) * (myRobot.pose.y - iccY) + iccX;
+            myRobot.pose.y = Math.sin(rot * dtTurn) * (myRobot.pose.x - iccX) + Math.cos(rot * dtTurn) * (myRobot.pose.y - iccY) + iccY;
+            myRobot.thetaDiff = rot * dtTurn;
             myRobot.pose.theta += myRobot.thetaDiff;
         }
         // check if the action is done
@@ -1130,14 +1132,19 @@ export abstract class LegoChassis extends EncoderChassisDiffDrive implements ILa
 }
 
 export class EV3Chassis extends LegoChassis {
+    // 2 px narrower than before, so that the wheels do not overlap the body with the track width of 16 cm
     geom: Geometry = {
         x: -30,
-        y: -20,
+        y: -19,
         w: 50,
-        h: 40,
+        h: 38,
         radius: 2.5,
         color: '#FCCC00',
     };
+    override backLeft: PointRobotWorldBumped = { x: -30, y: -19, rx: 0, ry: 0, bumped: false };
+    override backRight: PointRobotWorldBumped = { x: -30, y: 19, rx: 0, ry: 0, bumped: false };
+    override frontLeft: PointRobotWorldBumped = { x: 25, y: -21.5, rx: 0, ry: 0, bumped: false };
+    override frontRight: PointRobotWorldBumped = { x: 25, y: 21.5, rx: 0, ry: 0, bumped: false };
     topView: string =
         '<svg id="brick' +
         this.id +
@@ -1252,13 +1259,21 @@ export class EV3Chassis extends LegoChassis {
     }
 }
 
+/**
+ * Static artwork of the SPIKE hub, taken from the hub picture used in the robot configuration (blockly/media/robots/spike.svg, viewBox -1 -1 217 342).
+ * The css classes st0-st3 are scoped to the brick svg in buildTopView().
+ */
+const SPIKE_HUB_ARTWORK: string =
+    '<g><path d="M201.7,0.5H14.3C6.7,0.5,0.5,6.7,0.5,14.3v312.4c0,7.6,6.2,13.8,13.8,13.8h187.4c7.6,0,13.8-6.2,13.8-13.8V14.3 C215.5,6.7,209.3,0.5,201.7,0.5L201.7,0.5z" fill="#ffffff"/></g><g><path d="M 201.2 0.5 C 208.5 0.5 214.5 6.5 214.5 13.8 L 214.5 326.2 C 214.5 333.5 208.5 339.5 201.2 339.5 L 13.8 339.5 C 6.5 339.5 0.5 333.5 0.5 326.2 L 0.5 13.8 C 0.5 6.5 6.5 0.5 13.8 0.5 L 201.2 0.5 M 201.2 0 L 13.8 0 C 6.2 0 0 6.2 0 13.8 L 0 326.2 C 0 333.8 6.2 340 13.8 340 L 201.2 340 C 208.8 340 215 333.8 215 326.2 L 215 13.8 C 215 6.2 208.8 0 201.2 0 Z" stroke="#000000"/></g><g><path class="st0" d="M16.2,112h-3.5l-0.6,2H9.3l3.9-10.7h2.4l3.9,10.7h-2.8L16.2,112z M13.3,110h2.3l-1.1-3.7L13.3,110z"/></g><g><path class="st0" d="M18.7,172.4c0,0.7-0.2,1.4-0.6,2c-0.4,0.6-0.9,1-1.5,1.3s-1.4,0.5-2.3,0.5c-1.4,0-2.5-0.5-3.3-1.4 c-0.8-0.9-1.2-2.2-1.2-3.9v-0.5c0-1,0.2-2,0.5-2.7c0.4-0.8,0.9-1.4,1.6-1.8s1.5-0.6,2.4-0.6c1.3,0,2.3,0.3,3.1,1 c0.8,0.7,1.2,1.6,1.3,2.8h-2.6c0-0.6-0.2-1.1-0.5-1.4s-0.8-0.4-1.4-0.4c-0.6,0-1.1,0.2-1.4,0.7s-0.5,1.2-0.5,2.3v0.8 c0,1.1,0.1,2,0.4,2.4c0.3,0.5,0.8,0.7,1.5,0.7c0.6,0,1-0.1,1.4-0.4s0.5-0.7,0.5-1.3H18.7z"/></g><g><path class="st0" d="M16.7,232.5h-4v2.5h4.8v2h-7.3v-10.7h7.4v2h-4.8v2.2h4V232.5z"/></g><g><path class="st0" d="M192.1,114v-10.7h3.8c1.4,0,2.4,0.3,3.1,0.8c0.7,0.5,1.1,1.2,1.1,2.2c0,0.6-0.1,1-0.4,1.4s-0.6,0.7-1.1,0.9 c0.6,0.1,1,0.4,1.3,0.8s0.4,0.9,0.4,1.5c0,1-0.3,1.8-1,2.4s-1.6,0.8-2.9,0.8H192.1z M194.7,107.8h1.3c0.6,0,1-0.1,1.2-0.3 c0.2-0.2,0.4-0.5,0.4-0.9c0-0.5-0.1-0.8-0.4-1c-0.3-0.2-0.7-0.3-1.3-0.3h-1.3V107.8z M194.7,109.5v2.6h1.7c0.5,0,0.8-0.1,1.1-0.3 c0.2-0.2,0.4-0.5,0.4-0.9c0-0.9-0.4-1.3-1.3-1.3H194.7z"/></g><g><path class="st0" d="M192.1,176v-10.7h3.4c0.9,0,1.8,0.2,2.5,0.6c0.8,0.4,1.3,1,1.8,1.8c0.4,0.8,0.6,1.7,0.6,2.6v0.5 c0,1-0.2,1.9-0.6,2.6c-0.4,0.8-1,1.4-1.7,1.8c-0.7,0.4-1.6,0.7-2.5,0.7H192.1z M194.7,167.3v6.7h0.9c0.7,0,1.3-0.3,1.7-0.8 c0.4-0.5,0.6-1.3,0.6-2.3v-0.5c0-1-0.2-1.8-0.6-2.3c-0.4-0.5-1-0.8-1.7-0.8H194.7z"/></g><g><path class="st0" d="M198.8,232.8h-4.1v4.2h-2.6v-10.7h7.1v2h-4.6v2.5h4.1V232.8z"/></g><g><path class="st1" d="M46.2,31.8v29.9h29.9V31.8H46.2z"/><path class="st1" d="M46.2,31.8v29.9h29.9V31.8H46.2z M74.1,44.3c0,0.9-0.3,2.1-0.6,2.9c-1.1,3.1-2.3,5.1-5.1,5.1 c-0.8,0-2.3-0.2-2.9-1.7l-0.1-0.4l-0.2,0.3c-0.9,1.1-2.2,1.8-3.6,1.8c-1.1,0-1.9-0.4-2.5-1L59,51l-0.2,0.2c-0.6,0.7-1.6,1-2.9,1 c-1,0-1.8-0.3-2.3-0.9l-0.1-0.2l-0.2,0.2c-0.6,0.6-1.6,0.9-2.8,0.9c-1.5,0-2.3-0.8-2.4-2.2c0-2,1.9-6.3,2.8-7.7 c0.5-0.9,1.3-1.3,2.2-1.3c0.7,0,1.1,0.1,1.4,0.4c0.2,0.3,0.3,0.5,0.3,1l0,0.7l0.4-0.6c0.9-1.4,2.3-1.6,3.7-1.6c1,0,1.9,0.4,2.2,0.9 l0.1,0.2l0.2-0.2c0.7-0.6,1.8-1,2.9-1c1.3,0,2.2,0.3,2.7,0.9c0.1,0.1,0.2,0.2,0.3,0.5l0.1,0.3l0.2-0.2c0.8-0.9,1.9-1.4,3.2-1.4 c1.1,0,1.9,0.3,2.4,0.8C74.1,42.6,74.2,43.6,74.1,44.3z"/><path class="st1" d="M46.2,31.8v29.9h29.9V31.8H46.2z M75,45.4c-0.1,1.1-0.9,3.1-1.3,3.9c-1,2.2-2.5,3.8-5.2,3.8 c-1.4,0-2.6-0.5-3.3-1.3c-1,0.9-2.3,1.4-3.6,1.4c-1,0-2-0.3-2.7-0.9c-0.8,0.5-1.8,0.9-3,0.9c-1,0-1.8-0.3-2.5-0.8 c-0.8,0.5-1.7,0.8-2.9,0.7c-1.9,0-3.3-1.3-3.3-3.1c-0.1-2.4,1.9-6.7,2.9-8.2c0.7-1.2,1.8-1.8,3.1-1.8c1.4,0,1.9,0.4,2.2,0.9 c1.1-0.9,2.6-1,3.6-1c1.1,0,1.9,0.3,2.5,0.8c0.8-0.5,1.8-0.8,3-0.8c1.5,0,2.6,0.3,3.3,1.1c0.9-0.7,2-1.1,3.3-1.1 c1.7,0,2.7,0.6,3.4,1.5C75.3,42.8,75.2,44.1,75,45.4z"/><path class="st2" d="M46,31.6V62h30.4V31.6H46z M75.9,32.1v29.5H46.4V32.1H75.9z"/><path class="st2" d="M74.8,40.8v-0.2H75c0.1,0,0.2,0,0.2,0.1c0,0.1,0,0.1-0.1,0.1H74.8z M75.3,41.2L75.3,41 c-0.1-0.1-0.1-0.2-0.2-0.2v0c0.1,0,0.2-0.1,0.2-0.2c0-0.1-0.1-0.2-0.2-0.2h-0.4v0.8h0.2v-0.3h0c0.1,0,0.1,0,0.1,0 c0,0,0.1,0.1,0.1,0.1l0.1,0.1H75.3z M75,40.2c0.3,0,0.6,0.3,0.6,0.6c0,0.3-0.3,0.6-0.6,0.6c-0.3,0-0.6-0.3-0.6-0.6 C74.4,40.5,74.6,40.2,75,40.2z M75,40.1c-0.4,0-0.7,0.3-0.7,0.7c0,0.4,0.3,0.7,0.7,0.7c0.4,0,0.7-0.3,0.7-0.7 C75.7,40.4,75.4,40.1,75,40.1z"/><path class="st1" d="M71,40.9c-1.6,0-2.7,0.6-3.4,1.5c-0.1-0.3-0.2-0.4-0.4-0.5c-0.6-0.7-1.6-1-2.9-1c-1.3,0-2.3,0.4-3.1,1 c-0.4-0.6-1.3-1-2.4-1c-1.4,0-3,0.2-3.9,1.7c0-0.5-0.1-0.8-0.4-1.1c-0.4-0.4-1-0.5-1.5-0.5c-1.1,0-1.8,0.5-2.4,1.4 c-0.8,1.3-2.8,5.7-2.8,7.8c0,1.4,0.9,2.3,2.6,2.4c1.3,0,2.3-0.3,2.9-1c0.6,0.6,1.4,1,2.5,1c1.2,0,2.3-0.3,3-1.1 c0.6,0.7,1.5,1.1,2.7,1.1c1.5,0,2.9-0.7,3.8-1.9c0.5,1.3,1.7,1.8,3,1.8c2.9,0,4.2-2,5.3-5.2c0.2-0.7,0.6-1.9,0.6-2.9 C74.4,42.6,73.7,40.9,71,40.9z M51.5,48.9c1.5-0.3,1.9,0.3,1.9,0.8c-0.1,1.5-1.5,1.9-2.8,1.8c-0.9,0-1.7-0.4-1.7-1.4 c0-1.8,1.8-5.9,2.6-7.3c0.4-0.7,0.9-1,1.6-1c0.7,0,0.9,0.4,0.9,0.8C54,43.8,52.1,47.5,51.5,48.9z M56.4,47.5 c-0.1,0.3-0.3,0.8-0.4,1.4c0.5-0.1,0.9-0.2,1.5-0.2c0.7,0,1.2,0.3,1.2,0.9c0,1.5-1.6,1.9-2.7,1.9c-1.2,0-2.3-0.7-2.3-2 c0-1.6,0.9-4,1.7-5.6c1-2,2-2.2,3.7-2.2c0.8,0,1.6,0.3,1.6,1c0,1-0.8,1.4-1.7,1.4c-0.4,0-0.9,0-1.2,0c0,0-0.3,0.4-0.6,1.2 c1.6-0.2,2.2,0.1,1.9,1C58.8,47.6,57.7,47.7,56.4,47.5z M64.1,43.7c-0.4,0-0.7,0.3-0.9,0.6c-0.4,0.6-1.4,3.2-1.6,4.2 c-0.1,0.7,0.2,0.9,0.5,0.9c0.5,0,1.1-0.6,1.4-1.5c0,0-1,0-0.7-0.9c0.3-0.9,0.8-1.1,1.7-1.1c1.7-0.1,1.5,1.2,1.4,1.9 c-0.4,2.2-2,3.9-4.2,3.9c-1.5,0-2.4-0.8-2.4-2.4c0-1.1,0.5-2.8,1-3.8c0.9-2.1,1.9-3.6,4.3-3.6c1.5,0,2.6,0.5,2.5,1.9 c-0.1,1-0.6,1.6-1.5,1.7c-0.3,0-1.3,0-1-1C64.5,44,64.6,43.7,64.1,43.7z M73.3,45.5c-0.3,1.3-0.8,2.8-1.5,3.9 c-1,1.8-2.3,2.1-3.4,2.1c-1.1,0-2.3-0.4-2.3-2.1c0-1.2,0.5-2.9,1-4c0.8-2,1.6-3.7,4-3.6C74,41.8,73.5,44.4,73.3,45.5z M71.2,44.2 c0,0.8-1.2,3.9-1.6,4.6c-0.2,0.3-0.4,0.5-0.7,0.5c-0.3,0-0.4-0.2-0.5-0.5c0-0.7,1.3-4.2,1.7-4.8c0.2-0.3,0.4-0.3,0.7-0.3 C71.2,43.7,71.2,44,71.2,44.2z"/></g><g><g><path d="M200.5,7.2c5.1,0,9.2,4.1,9.2,9.2s-4.1,9.2-9.2,9.2s-9.2-4.1-9.2-9.2S195.4,7.2,200.5,7.2 M200.5,7 c-5.2,0-9.5,4.3-9.5,9.5s4.3,9.5,9.5,9.5s9.5-4.3,9.5-9.5S205.7,7,200.5,7L200.5,7z"/></g><g><path d="M200.5,4.2c6.8,0,12.2,5.5,12.2,12.2s-5.5,12.2-12.2,12.2s-12.2-5.5-12.2-12.2S193.7,4.2,200.5,4.2 M200.5,4 C193.6,4,188,9.6,188,16.5S193.6,29,200.5,29S213,23.4,213,16.5S207.4,4,200.5,4L200.5,4z"/></g><g><path d="M200.5,3.2c7.3,0,13.2,5.9,13.2,13.2s-5.9,13.2-13.2,13.2s-13.2-5.9-13.2-13.2S193.2,3.2,200.5,3.2 M200.5,3 C193,3,187,9,187,16.5S193,30,200.5,30S214,24,214,16.5S208,3,200.5,3L200.5,3z"/></g><path class="st3" d="M191.2,15c1.8-5,9.8-5,12.8-2.4c3.8,3.3,4.7,8.5,3.4,10.3"/></g><g><g><path d="M15.3,7.6c5.1,0,9.2,4.1,9.2,9.2s-4.1,9.2-9.2,9.2S6,22,6,16.9S10.2,7.6,15.3,7.6 M15.3,7.4c-5.2,0-9.5,4.3-9.5,9.5 c0,5.2,4.3,9.5,9.5,9.5c5.2,0,9.5-4.3,9.5-9.5C24.8,11.6,20.5,7.4,15.3,7.4L15.3,7.4z"/></g><g><path d="M15.3,4.6c6.8,0,12.2,5.5,12.2,12.2s-5.5,12.2-12.2,12.2S3,23.6,3,16.9S8.5,4.6,15.3,4.6 M15.3,4.4 C8.4,4.4,2.8,9.9,2.8,16.9s5.6,12.5,12.5,12.5s12.5-5.6,12.5-12.5S22.2,4.4,15.3,4.4L15.3,4.4z"/></g><g><path d="M15.3,3.6c7.3,0,13.2,5.9,13.2,13.2s-5.9,13.2-13.2,13.2S2,24.2,2,16.9S8,3.6,15.3,3.6 M15.3,3.4c-7.5,0-13.5,6-13.5,13.5 s6,13.5,13.5,13.5s13.5-6,13.5-13.5S22.8,3.4,15.3,3.4L15.3,3.4z"/></g><path class="st3" d="M24.5,15.4c-1.8-5-9.7-5-12.7-2.4C8,16.2,7.1,21.5,8.4,23.2"/></g><g><g><path d="M200.5,315.5c5.1,0,9.2,4.1,9.2,9.2s-4.1,9.2-9.2,9.2s-9.2-4.1-9.2-9.2S195.4,315.5,200.5,315.5 M200.5,315.3 c-5.2,0-9.5,4.3-9.5,9.5s4.3,9.5,9.5,9.5s9.5-4.3,9.5-9.5S205.7,315.3,200.5,315.3L200.5,315.3z"/></g><g><path d="M200.5,312.5c6.8,0,12.2,5.5,12.2,12.2s-5.5,12.2-12.2,12.2s-12.2-5.5-12.2-12.2S193.7,312.5,200.5,312.5 M200.5,312.3 c-6.9,0-12.5,5.6-12.5,12.5s5.6,12.5,12.5,12.5s12.5-5.6,12.5-12.5S207.4,312.3,200.5,312.3L200.5,312.3z"/></g><g><path d="M200.5,311.5c7.3,0,13.2,5.9,13.2,13.2s-5.9,13.2-13.2,13.2s-13.2-5.9-13.2-13.2S193.2,311.5,200.5,311.5 M200.5,311.3 c-7.5,0-13.5,6-13.5,13.5s6,13.5,13.5,13.5s13.5-6,13.5-13.5S208,311.3,200.5,311.3L200.5,311.3z"/></g><path class="st3" d="M191.2,326.3c1.8,5,9.8,5,12.8,2.4c3.8-3.3,4.7-8.5,3.4-10.3"/></g><g><g><path d="M15.3,315.2c5.1,0,9.2,4.1,9.2,9.2s-4.1,9.2-9.2,9.2S6,329.5,6,324.4S10.2,315.2,15.3,315.2 M15.3,314.9 c-5.2,0-9.5,4.3-9.5,9.5s4.3,9.5,9.5,9.5c5.2,0,9.5-4.3,9.5-9.5S20.5,314.9,15.3,314.9L15.3,314.9z"/></g><g><path d="M15.3,312.2c6.8,0,12.2,5.5,12.2,12.2s-5.5,12.2-12.2,12.2S3,331.2,3,324.4S8.5,312.2,15.3,312.2 M15.3,311.9 c-6.9,0-12.5,5.6-12.5,12.5c0,6.9,5.6,12.5,12.5,12.5s12.5-5.6,12.5-12.5C27.8,317.5,22.2,311.9,15.3,311.9L15.3,311.9z"/></g><g><path d="M15.3,311.2c7.3,0,13.2,5.9,13.2,13.2s-5.9,13.2-13.2,13.2S2,331.7,2,324.4S8,311.2,15.3,311.2 M15.3,310.9 c-7.5,0-13.5,6-13.5,13.5c0,7.5,6,13.5,13.5,13.5s13.5-6,13.5-13.5C28.8,317,22.8,310.9,15.3,310.9L15.3,310.9z"/></g><path class="st3" d="M24.5,325.9c-1.8,5-9.7,5-12.7,2.4c-3.8-3.3-4.7-8.5-3.4-10.3"/></g><g><circle class="st3" cx="107.8" cy="293.5" r="26.8"/><circle class="st3" cx="107.8" cy="293.5" r="30"/><g><path class="st3" d="M134,308.1h35.7c8.1,0,14.6-6.5,14.6-14.6s-6.5-14.6-14.6-14.6H134"/><path class="st3" d="M81.5,278.9H45.3c-8.1,0-14.6,6.5-14.6,14.6s6.5,14.6,14.6,14.6h36.2"/></g><polygon class="st3" points="168.3,300.9 168.3,288 174.7,294.4 &#9;"/><polygon class="st3" points="48.3,300.9 48.3,288 41.8,294.4 &#9;"/><circle class="st3" cx="107.8" cy="293.5" r="36.5"/><g><path class="st3" d="M134.6,307h34.3c8,0,14.4-6,14.4-13.5s-6.5-13.5-14.4-13.5h-34.3"/><path class="st3" d="M81,280H46.2c-8,0-14.4,6-14.4,13.5S38.2,307,46.2,307H81"/></g></g><g><g><circle class="st3" cx="169.3" cy="46.6" r="15.5"/><circle class="st3" cx="169.3" cy="46.6" r="18.5"/></g><path class="st3" d="M167.5,56v-8.6l-3.4,2.3l-0.6-0.8l3.5-2.3l-3.5-2.3l0.6-0.8l3.4,2.3V37l7.2,5.5l-5.9,4l5.9,4L167.5,56z M168.5,47.5V54l4.5-3.4L168.5,47.5z M168.5,39v6.5l4.5-3L168.5,39z"/></g>';
+
 export class SpikeChassis extends LegoChassis {
     override geom: Geometry = {
-        x: -25,
-        y: -14,
-        w: 46.5,
-        h: 28,
-        radius: 2.5,
+        // the hub is drawn 10% smaller than the former size (46.5 x 28), same proportions
+        x: -22.5,
+        y: -12.5,
+        w: 42,
+        h: 25,
+        radius: 2.2,
         color: '#eeeeee',
     };
     override backLeft: PointRobotWorldBumped = {
@@ -1283,28 +1298,28 @@ export class SpikeChassis extends LegoChassis {
         bumped: false,
     };
     override frontLeft: PointRobotWorldBumped = {
-        x: 25,
+        x: this.geom.x + this.geom.w + 3.5,
         y: this.geom.y - 3,
         rx: 0,
         ry: 0,
         bumped: false,
     };
     override frontMiddle: PointRobotWorldBumped = {
-        x: 25,
+        x: this.geom.x + this.geom.w + 3.5,
         y: 0,
         rx: 0,
         ry: 0,
         bumped: false,
     };
     override frontRight: PointRobotWorldBumped = {
-        x: 25,
+        x: this.geom.x + this.geom.w + 3.5,
         y: this.geom.y * -1 + 3,
         rx: 0,
         ry: 0,
         bumped: false,
     };
     override wheelBack: Geometry = {
-        x: -27,
+        x: this.geom.x - 2,
         y: -2,
         w: 2,
         h: 4,
@@ -1357,11 +1372,24 @@ export class SpikeChassis extends LegoChassis {
     }
 
     private buildTopView(id: number): string {
+        const scope = '#brick' + id + ' ';
+        const ledX = [30, 62.2, 94.5, 126.8, 159];
+        const ledY = [96, 127, 158, 189, 220];
         let svg =
             '<svg id="brick' +
             id +
-            '" xmlns="http://www.w3.org/2000/svg" width="300" height="440" viewBox="0 0 300 440">' +
+            '" xmlns="http://www.w3.org/2000/svg" width="240" height="378" viewBox="-1 -1 217 342">' +
             '<defs>' +
+            '<style type="text/css">' +
+            scope +
+            '.st0{fill:none;stroke:#000000;stroke-width:0.4;}' +
+            scope +
+            '.st1{fill:none;stroke:#1D1D1B;stroke-width:0.25;}' +
+            scope +
+            '.st2{fill:#1D1D1B;}' +
+            scope +
+            '.st3{fill:none;stroke:#000000;stroke-width:0.25;stroke-miterlimit:10;}' +
+            '</style>' +
             '<filter id="spikeGlow' +
             id +
             '" x="-20%" y="-20%" width="140%" height="140%">' +
@@ -1369,19 +1397,10 @@ export class SpikeChassis extends LegoChassis {
             '<feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>' +
             '</filter>' +
             '</defs>' +
-            '<rect x="10" y="10" width="280" height="420" rx="20" ry="20" fill="#F8D42A" stroke="#222" stroke-width="2"/>' +
-            '<rect x="35" y="30" width="230" height="380" rx="12" ry="12" fill="#FAFAFA" stroke="#D0D0D0" stroke-width="1.5"/>' +
-            '<text x="18" y="80" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#222">A</text>' +
-            '<text x="18" y="180" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#222">B</text>' +
-            '<text x="18" y="280" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#222">C</text>' +
-            '<text x="272" y="80" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#222">D</text>' +
-            '<text x="272" y="180" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#222">E</text>' +
-            '<text x="272" y="280" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#222">F</text>';
+            SPIKE_HUB_ARTWORK;
 
         for (let row = 0; row < 5; row++) {
             for (let col = 0; col < 5; col++) {
-                let x = 65 + col * 36;
-                let y = 55 + row * 36;
                 svg +=
                     '<rect id="spike_led_' +
                     col +
@@ -1389,37 +1408,33 @@ export class SpikeChassis extends LegoChassis {
                     row +
                     id +
                     '" x="' +
-                    x +
+                    ledX[col] +
                     '" y="' +
-                    y +
-                    '" width="26" height="26" rx="3" ry="3" fill="#3A3A3A" stroke="#222" stroke-width="1"/>';
+                    ledY[row] +
+                    '" width="25" height="25" rx="2" ry="2" fill="#3A3A3A" stroke="#222" stroke-width="0.5"/>';
             }
         }
 
+        // the keys are transparent hit areas on top of the buttons of the artwork
         svg +=
             '<circle id="rgbLed' +
             id +
-            '" cx="150" cy="285" r="28" fill="none" stroke="#EBC300" stroke-width="4"/>' +
+            '" cx="107.8" cy="293.5" r="33.25" fill="none" stroke="#CFCFCF" stroke-width="3"/>' +
             '<g id="left' +
             id +
             '" class="simKey" style="cursor:pointer;">' +
-            '<rect x="60" y="265" width="40" height="40" rx="8" ry="8" fill="#E8E8E8" stroke="#888" stroke-width="1.5"/>' +
-            '<text x="74" y="291" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333">&lt;</text>' +
+            '<rect x="31.8" y="279.5" width="50" height="28" rx="14" ry="14" fill="#000" fill-opacity="0.001"/>' +
             '</g>' +
             '<g id="center' +
             id +
             '" class="simKey" style="cursor:pointer;">' +
-            '<circle cx="150" cy="285" r="22" fill="#E0E0E0" stroke="#888" stroke-width="1.5"/>' +
-            '<circle cx="150" cy="285" r="9" fill="none" stroke="#666" stroke-width="2"/>' +
+            '<circle cx="107.8" cy="293.5" r="26.8" fill="#000" fill-opacity="0.001"/>' +
             '</g>' +
             '<g id="right' +
             id +
             '" class="simKey" style="cursor:pointer;">' +
-            '<rect x="200" y="265" width="40" height="40" rx="8" ry="8" fill="#E8E8E8" stroke="#888" stroke-width="1.5"/>' +
-            '<text x="214" y="291" font-family="Arial, sans-serif" font-size="20" font-weight="bold" fill="#333">&gt;</text>' +
+            '<rect x="134.3" y="279.5" width="50" height="28" rx="14" ry="14" fill="#000" fill-opacity="0.001"/>' +
             '</g>' +
-            '<circle cx="150" cy="360" r="10" fill="#E0E0E0" stroke="#BBB"/>' +
-            '<text x="150" y="364" font-family="Arial, sans-serif" font-size="12" fill="#666" text-anchor="middle">⚡</text>' +
             '</svg>';
 
         return svg;
@@ -3554,12 +3569,12 @@ export class SpikeDisplay extends MatrixDisplay implements ISensor {
         '255, 214, 90',
         '255, 210, 80',
     ];
-    dx: number = 4;
-    dy: number = 4;
-    pixelSize: number = 3.2;
+    dx: number = 3.6;
+    dy: number = 3.6;
+    pixelSize: number = 2.9;
     x: number;
     y: number;
-    r: number = 1.6;
+    r: number = 1.45;
     override wireFrame: boolean = true;
     private robotId: number;
 
@@ -3579,8 +3594,9 @@ export class SpikeDisplay extends MatrixDisplay implements ISensor {
             for (let j = 0; j < this.leds[i].length; j++) {
                 const thisLED = Math.min(this.leds[i][j], this.brightness);
                 const colorIndex = UTIL.round(thisLED / C.BRIGHTNESS_MULTIPLIER, 0);
-                const px = this.x + (2 - j) * this.dx;
-                const py = this.y + (i - 2) * this.dy;
+                // the hub is mounted turned by 180 degrees on the SPIKE Prime starter robot
+                const px = this.x + (j - 2) * this.dx;
+                const py = this.y + (2 - i) * this.dy;
                 const size = this.pixelSize;
 
                 if (colorIndex > 0) {
@@ -3751,8 +3767,10 @@ export class Txt4RGBLed extends RGBLed {
 }
 
 export class SpikeRGBLed extends RGBLed {
-    override color: any = '#EBC300';
-    override resetColor: string = '#EBC300';
+    // 'off' is a sentinel, not a colour: a real colour (e.g. #EBC300 from the colour sensor) must never be mistaken for the unlit state
+    private static readonly OFF_STROKE = '#CFCFCF';
+    override color: any = 'off';
+    override resetColor: string = 'off';
 
     constructor(id: number, p: Point, reset: boolean, port?: string, radius?: number) {
         super(p, reset, port, radius);
@@ -3790,7 +3808,7 @@ export class SpikeRGBLed extends RGBLed {
     }
 
     change(): void {
-        let strokeCol = this.resetColor;
+        let strokeCol = SpikeRGBLed.OFF_STROKE;
         if (this.color !== this.resetColor) {
             if (Array.isArray(this.color)) {
                 strokeCol = 'rgb(' + this.color[0] + ',' + this.color[1] + ',' + this.color[2] + ')';
