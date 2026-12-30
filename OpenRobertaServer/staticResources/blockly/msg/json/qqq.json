@@ -774,9 +774,9 @@
 	"MENU_TUTORIAL_TOOLTIP": "",
 	"TAB_PROGRAM": "",
 	"TAB_CONFIGURATION": "",
-	"CONFIGURATION_MODIFIED": "",
 	"POPUP_ABOUT_TEXT": "",
-	"POPUP_ABOUT_TEXT_DEV": "",
+	"POPUP_ABOUT_TEXT_EDUCATION": "about dialog text - Explains who operates and develops the Open Roberta Lab and how source code changes are released.",
+	"CONFIGURATION_MODIFIED": "",
 	"POPUP_ABOUT_TEXT_GOOG": "",
 	"POPUP_ABOUT_TEXT_NRW": "",
 	"POPUP_STARTUP_START": "",
@@ -2202,5 +2202,6 @@
 	"BLE_ERROR_STOP": "",
 	"ORA_COMPILERWORKFLOW_ERROR_EXTERN_FAILED": "",
 	"WEBUSB_NOT_SUPPORTED": "",
+	"WEBUSB_DOWLOAD_PROBLEM": "",
 	"SIM_VALUES_NEURON": ""
 }

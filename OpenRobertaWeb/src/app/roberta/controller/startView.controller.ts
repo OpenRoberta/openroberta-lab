@@ -26,6 +26,12 @@ var previousExtensions: object = {};
 var mainCallback: Function;
 var uniqueProgLanguages: string[] = [];
 const numPopularRobots: number = 8;
+const maxNews: number = 3;
+const NEWS_TEXTS = {
+    de: { header: 'Neues aus dem Open Roberta Lab', more: 'Mehr erfahren' },
+    en: { header: 'News from the Open Roberta Lab', more: 'Read more' },
+    es: { header: 'Novedades del Open Roberta Lab', more: 'Más información' },
+};
 
 export function init(callback: Function) {
     mainCallback = callback;
@@ -474,33 +480,63 @@ function loadImages(names: string[]) {
     return images;
 }
 
+/**
+ * Show the latest news above the footer, in English if there are no news in the language of the lab
+ */
 function fetchRSSFeed() {
-    let errorFn = function () {
-        // $('#section--news').remove(); Just do nothing
+    const language: string = GUISTATE_C.getLanguage();
+    const newsLanguage: string = NEWS_TEXTS[language] ? language : 'en';
+    const errorFn = function () {
+        if (GUISTATE_C.getLanguage() === language) {
+            $('#section--news').remove();
+        }
     };
-    let successFn = function (response) {
-        var $newsContainer = $(
-            '<section class="section--white" id="section--news"><div class="container-fluid"><div class="row justify-content-center"><div class="col col-12 col-xl-10 col-xxl-8 col-xxxl-6 my-4"><div class="teaser-news"><div class="row justify-content-between align-items-center"><div class="col col-12 col-md-6"><div class="teaser-news--header">Neues aus dem Open Roberta Lab</div><div class="teaser-news--body" id="teaser-news--rss"></div></div><div class="col col-12 col-md-6 col-lg-4 offset-md-0 offset-lg-2 mt-5 mt-md-0" id="teaser-news--rss-image"></div></div></div></div></div></div></section>'
+    const successFn = function (response) {
+        if (GUISTATE_C.getLanguage() !== language) {
+            return; // the language was switched while the news were loading
+        }
+        $('#section--news').remove();
+        const $items = $(response).find('item').slice(0, maxNews);
+        if ($items.length === 0) {
+            return;
+        }
+        const $newsSection = $(
+            '<section class="section--white" id="section--news"><div class="container-fluid"><div class="row justify-content-center"><div class="col col-12 col-xl-10 col-xxl-8 col-xxxl-6 my-4"><div class="teaser-news"></div></div></div></div></section>'
         );
-        $newsContainer.insertBefore('footer');
-        $(response)
-            .find('item')
-            .each(function () {
-                var $rssImage = $('<div class="teaser-news--body"></div>');
-                var rss_title = $(this).find('title').text();
-                var rss_description = $(this).find('description').text();
-                var rss_link = $(this).find('link').text();
-                var rss_image = $(this).find('enclosure').attr('url');
-                $rssImage.append('<div><img src="' + rss_image + '" /></div>');
-                $('#teaser-news--rss')
-                    .append('<h3>' + rss_title + '</h3>')
-                    .append('<p class="teaser">' + rss_description + '</p>')
-                    .append('<a target="_blank" class="teaser-news--link button button--light" href="' + rss_link + '">Mehr erfahren</a>');
-                $('#teaser-news--rss-image').append('<img class="teaser-news--image" src="' + rss_image + '">');
-            });
+        const $news = $newsSection.find('.teaser-news');
+        $('<div class="teaser-news--header"></div>').text(NEWS_TEXTS[newsLanguage].header).appendTo($news);
+        $items.each(function () {
+            $news.append(createNewsItem($(this), NEWS_TEXTS[newsLanguage].more));
+        });
+        $newsSection.insertBefore('#start footer');
     };
-    if (GUISTATE_C.getLanguage() !== 'de') {
-        return errorFn();
+    STARTVIEW.fetchRSS(newsLanguage, successFn, errorFn);
+}
+
+function createNewsItem($item, more: string) {
+    const isWebAddress = (url: string) => /^https?:\/\//i.test(url || '');
+    // the description may contain html, only its text is shown
+    const description = new DOMParser().parseFromString($item.children('description').text(), 'text/html').body.textContent;
+    const link = $item.children('link').text().trim();
+    const image = $item.children('enclosure').attr('url');
+
+    const $row = $('<div class="row align-items-center teaser-news--item"></div>');
+    const $text = $('<div class="col-12 col-md order-2 order-md-1 teaser-news--body"></div>').appendTo($row);
+    $('<h3></h3>').text($item.children('title').text()).appendTo($text);
+    $('<p class="teaser"></p>').text(description).appendTo($text);
+    if (isWebAddress(link)) {
+        $('<a target="_blank" rel="noopener" class="teaser-news--link button button--light"></a>').attr('href', link).text(more).appendTo($text);
     }
-    STARTVIEW.fetchRSS(successFn, errorFn);
+    if (isWebAddress(image)) {
+        const $image = $('<div class="col-12 col-md-5 col-lg-4 order-1 order-md-2 mb-3 mb-md-0"></div>').appendTo($row);
+        $('<img class="teaser-news--image" alt="">')
+            .on('error', () => $image.remove())
+            .attr('src', image)
+            .appendTo($image);
+    }
+    return $row;
+}
+
+export function switchLanguage() {
+    fetchRSSFeed();
 }

@@ -1,11 +1,24 @@
 import * as $ from 'jquery';
 
 /**
- * Fetch RSS from the roberta homepage
+ * RSS news feeds of the Roberta website, one per language. No news are shown as long as the address of a feed is empty.
  */
-export function fetchRSS(successFn, errorFn) {
+const NEWS_FEEDS = {
+    de: '',
+    en: '',
+    es: '',
+};
+
+/**
+ * Fetch the news feed for the given language
+ */
+export function fetchRSS(language: string, successFn, errorFn) {
+    const url = NEWS_FEEDS[language];
+    if (!url) {
+        return errorFn();
+    }
     $.ajax({
-        url: 'https://www.roberta-home.de/?type=9818',
+        url: url,
         dataType: 'xml',
         error: errorFn,
         success: successFn,

@@ -363,21 +363,19 @@ function initMenuEvents() {
                     setTimeout(function () {
                         $('#feedbackIframe').attr('src', 'about:blank');
                         $('#feedbackModal').modal('hide');
-                    }, 1000);
+                    }, 3000);
                 });
             } else if (msg.data.indexOf('feedbackHeight') >= 0) {
                 const height = msg.data.split(':')[1] || 400;
                 $('#feedbackIframe').height(height);
             }
         };
-        $('#feedbackButton').on('click', '', function () {
-            $('#feedbackModal').on('show.bs.modal', function () {
-                if (GUISTATE_C.getLanguage().toLowerCase() === 'de') {
-                    $('#feedbackIframe').attr('src', 'https://www.roberta-home.de/lab/feedback/');
-                } else {
-                    $('#feedbackIframe').attr('src', 'https://www.roberta-home.de/en/lab/feedback/');
-                }
-            });
+        // touchend is needed for touch devices, because the blockly area suppresses the click event there
+        $('#feedbackButton').on('click touchend', function () {
+            const language = GUISTATE_C.getLanguage().toLowerCase();
+            const feedbackPages = { de: 'feedback-open-roberta-lab', es: 'es/comentarios-sobre-open-roberta-lab' };
+            const feedbackPage = feedbackPages[language] || 'en/feedback-open-roberta-lab';
+            $('#feedbackIframe').attr('src', 'https://test.roberta.education/' + feedbackPage);
             $('#feedbackModal').modal('show');
         });
     }
@@ -505,27 +503,18 @@ function initMenuEvents() {
     $('.menuGeneral').onWrap(
         'click',
         function () {
-            window.open('https://jira.iais.fraunhofer.de/wiki/display/ORInfo');
+            window.open('https://roberta-education.atlassian.net/wiki/spaces/RWNE/pages/78348290');
         },
         'head navigation menu item general clicked'
     );
-    $('.menuFaq').onWrap(
+    $('.menuFAQ').onWrap(
         'click',
         function () {
-            window.open('https://jira.iais.fraunhofer.de/wiki/display/ORInfo/FAQ');
+            // the wiki page has an English and a German tab; the anchor selects the tab
+            const tab = GUISTATE_C.getLanguage().toLowerCase() === 'de' ? 'de-0' : 'en-0';
+            window.open('https://roberta-education.atlassian.net/wiki/spaces/RWNE/pages/78426347#' + tab);
         },
         'head navigation menu item faq clicked'
-    );
-    $('.menuAboutProject').onWrap(
-        'click',
-        function () {
-            if (GUISTATE_C.getLanguage() == 'de') {
-                window.open('https://www.roberta-home.de/index.php?id=135');
-            } else {
-                window.open('https://www.roberta-home.de/index.php?id=135&L=1');
-            }
-        },
-        'head navigation menu item about clicked'
     );
     $('.menuShowStart').onWrap('click', () => backToStartView());
 
